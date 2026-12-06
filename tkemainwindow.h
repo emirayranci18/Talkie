@@ -3,16 +3,18 @@
 
 #include <QMainWindow>
 
-class QLabel;
-class QLineEdit;
-class QListView;
-class QListWidget;
-class QPushButton;
-class QSpinBox;
 class TkeClient;
 class TkeHost;
 class TkeMessageModel;
 
+QT_BEGIN_NAMESPACE
+namespace Ui {
+class TkeMainWindow;
+}
+QT_END_NAMESPACE
+
+// Arayüz düzeni tkemainwindow.ui içinde (Qt Designer'da düzenlenir).
+// Mesaj listesi, tema (QSS) ve ağ bağlantıları burada kodla bağlanır.
 class TkeMainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -28,7 +30,6 @@ private slots:
     void sendMessage();
 
 private:
-    void buildUi();
     void connectClientSignals();
     void beginSession(const QString &status);
     void endSession(const QString &status);
@@ -36,22 +37,11 @@ private:
     QString userName() const;
     QString localAddresses(quint16 port) const;
 
+    Ui::TkeMainWindow *ui;
     TkeHost *m_host = nullptr;
     TkeClient *m_client = nullptr;
     TkeMessageModel *m_model = nullptr;
     bool m_active = false;
-
-    QLineEdit *m_nameEdit = nullptr;
-    QLineEdit *m_addrEdit = nullptr;
-    QSpinBox *m_portSpin = nullptr;
-    QPushButton *m_hostBtn = nullptr;
-    QPushButton *m_joinBtn = nullptr;
-    QPushButton *m_leaveBtn = nullptr;
-    QLabel *m_statusLabel = nullptr;
-    QListWidget *m_userList = nullptr;
-    QListView *m_view = nullptr;
-    QLineEdit *m_input = nullptr;
-    QPushButton *m_sendBtn = nullptr;
 };
 
 #endif // TKEMAINWINDOW_H

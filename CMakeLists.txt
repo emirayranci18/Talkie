@@ -18,6 +18,7 @@ set(PROJECT_SOURCES
         main.cpp
         tkemainwindow.cpp
         tkemainwindow.h
+        tkemainwindow.ui
         tkeprotocol.h
         tkehost.cpp
         tkehost.h
