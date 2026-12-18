@@ -7,13 +7,15 @@
 #include <QAudioSink>
 #include <QAudioSource>
 #include <QMediaDevices>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
 namespace {
 
-// Konuşma algılama: çerçevenin RMS düzeyi (0..1) bu eşiği geçerse "konuşuyor" say.
-constexpr double kSpeechThreshold = 0.012;
+// Konuşma algılama: çerçevenin RMS düzeyi (0..1) eşiği geçerse "konuşuyor" say (eşik ayarlanabilir).
+constexpr double kLevelMin = 0.003; // ölçeğin %0'ı
+constexpr double kLevelMax = 0.06;  // ölçeğin %100'ü
 // Konuşma bittikten sonra bu kadar çerçeve daha göndermeye devam et (kelime sonları kesilmesin).
 constexpr int kHangoverFrames = 15; // 300 ms
 // Bir kişi son paketinden bu kadar ms sonra "konuşmuyor" sayılır.
@@ -73,9 +75,33 @@ bool TkeVoiceEngine::start(const QString &host, quint16 port, quint16 selfId, qu
         return false;
     }
 
+    if (!startAudio())
+        return false;
+
+    m_active = true;
+    m_speakTimer.start();
+    m_udp.connectToHost(host, port); // çözülünce onUdpConnected çağrılır
+    return true;
+}
+
+QAudioDevice TkeVoiceEngine::findDevice(const QList<QAudioDevice> &devices,
+                                        const QByteArray &id, const QAudioDevice &fallback)
+{
+    if (!id.isEmpty()) {
+        for (const QAudioDevice &d : devices) {
+            if (d.id() == id)
+                return d;
+        }
+    }
+    return fallback; // seçili cihaz yok / çıkarılmış: sistem varsayılanı
+}
+
+bool TkeVoiceEngine::startAudio()
+{
     const QAudioFormat fmt = voiceFormat();
 
-    const QAudioDevice out = QMediaDevices::defaultAudioOutput();
+    const QAudioDevice out = findDevice(QMediaDevices::audioOutputs(), m_outputId,
+                                        QMediaDevices::defaultAudioOutput());
     if (out.isNull()) {
         emit errorMessage(QStringLiteral("Hoparlör bulunamadı."));
         return false;
@@ -86,7 +112,8 @@ bool TkeVoiceEngine::start(const QString &host, quint16 port, quint16 selfId, qu
     m_sink->setBufferSize(TkeVoice::kFrameBytes * 5); // ~100 ms
     m_sink->start(m_mixer);
 
-    const QAudioDevice in = QMediaDevices::defaultAudioInput();
+    const QAudioDevice in = findDevice(QMediaDevices::audioInputs(), m_inputId,
+                                       QMediaDevices::defaultAudioInput());
     if (in.isNull()) {
         emit errorMessage(QStringLiteral("Mikrofon bulunamadı; sadece dinleyebilirsin."));
     } else {
@@ -100,21 +127,11 @@ bool TkeVoiceEngine::start(const QString &host, quint16 port, quint16 selfId, qu
                 "mikrofon izni verilmiş mi?)."));
         }
     }
-
-    m_active = true;
-    m_speakTimer.start();
-    m_udp.connectToHost(host, port); // çözülünce onUdpConnected çağrılır
     return true;
 }
 
-void TkeVoiceEngine::stop()
+void TkeVoiceEngine::stopAudio()
 {
-    const bool wasActive = m_active;
-    m_active = false;
-
-    m_keepAlive.stop();
-    m_speakTimer.stop();
-
     if (m_source) {
         m_source->stop();
         delete m_source;
@@ -128,6 +145,44 @@ void TkeVoiceEngine::stop()
         m_sink = nullptr;
     }
     m_mixer->setPlaybackTap({}); // sink durdu, artık okuma yok
+    m_micBuf.clear();
+}
+
+void TkeVoiceEngine::restartAudio()
+{
+    if (!m_active)
+        return;
+    stopAudio();
+    m_mixer->clear();
+    if (!startAudio())
+        emit errorMessage(QStringLiteral("Seçilen hoparlör açılamadı."));
+}
+
+void TkeVoiceEngine::setInputDevice(const QByteArray &id)
+{
+    if (id == m_inputId)
+        return;
+    m_inputId = id;
+    restartAudio(); // konuşma sırasında da anında geçer
+}
+
+void TkeVoiceEngine::setOutputDevice(const QByteArray &id)
+{
+    if (id == m_outputId)
+        return;
+    m_outputId = id;
+    restartAudio();
+}
+
+void TkeVoiceEngine::stop()
+{
+    const bool wasActive = m_active;
+    m_active = false;
+
+    m_keepAlive.stop();
+    m_speakTimer.stop();
+
+    stopAudio();
 
     m_udp.abort();
     m_mixer->clear();
@@ -144,6 +199,24 @@ void TkeVoiceEngine::stop()
     m_speaking.clear();
     m_lastHeard.clear();
     m_localSpeaking = false;
+}
+
+int TkeVoiceEngine::levelToPercent(double rms)
+{
+    if (rms <= kLevelMin)
+        return 0;
+    const double p = 100.0 * std::log(rms / kLevelMin) / std::log(kLevelMax / kLevelMin);
+    return int(std::clamp(p, 0.0, 100.0));
+}
+
+double TkeVoiceEngine::percentToThreshold(int percent)
+{
+    return kLevelMin * std::pow(kLevelMax / kLevelMin, std::clamp(percent, 0, 100) / 100.0);
+}
+
+void TkeVoiceEngine::setThresholdPercent(int percent)
+{
+    m_threshold = percentToThreshold(percent);
 }
 
 void TkeVoiceEngine::setDeafened(bool deafened)
@@ -183,12 +256,6 @@ void TkeVoiceEngine::processMicFrame(const QByteArray &rawFrame)
     // Susturulmuş olsa bile çalıştır: yankı modeli hoparlör akışıyla senkron kalsın.
     const QByteArray frame = m_aec.capture(rawFrame);
 
-    if (m_muted || m_deafened) {
-        m_hangover = 0;
-        setLocalSpeaking(false);
-        return;
-    }
-
     // RMS düzeyi
     double sum = 0.0;
     for (int i = 0; i < TkeVoice::kFrameSamples; ++i) {
@@ -199,7 +266,19 @@ void TkeVoiceEngine::processMicFrame(const QByteArray &rawFrame)
     }
     const double rms = std::sqrt(sum / TkeVoice::kFrameSamples);
 
-    const bool loud = rms > kSpeechThreshold;
+    const bool silenced = m_muted || m_deafened;
+    if (++m_levelTick >= 2) { // 40 ms'de bir
+        m_levelTick = 0;
+        emit micLevel(silenced ? 0 : levelToPercent(rms));
+    }
+
+    if (silenced) {
+        m_hangover = 0;
+        setLocalSpeaking(false);
+        return;
+    }
+
+    const bool loud = rms > m_threshold;
     if (loud)
         m_hangover = kHangoverFrames;
     const bool send = loud || m_hangover > 0;

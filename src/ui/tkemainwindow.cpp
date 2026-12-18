@@ -1,5 +1,6 @@
 #include "tkemainwindow.h"
 #include "./ui_tkemainwindow.h"
+#include "audio/tkenotifier.h"
 #include "audio/tkevoiceengine.h"
 #include "core/tkeprotocol.h"
 #include "model/tkemessagemodel.h"
@@ -7,64 +8,24 @@
 #include "net/tkehost.h"
 #include "net/tkeupnp.h"
 #include "tkemessagedelegate.h"
+#include "tkeicons.h"
+#include "tkesettingsdialog.h"
+#include "tketheme.h"
+#include "tkeuserdelegate.h"
 
 #include <QAbstractSocket>
 #include <QBrush>
 #include <QHostAddress>
+#include <QAudioDevice>
 #include <QListWidgetItem>
+#include <QMediaDevices>
+#include <QSettings>
 #include <QNetworkInterface>
 #include <QScrollBar>
 #include <QStyle>
 #include <QTimer>
 
 namespace {
-
-// Tema burada, düzen .ui'de. Seçiciler .ui'deki nesne adlarına bağlı
-// (sidebar, brand, status, header, headerBar, chatInput, hostBtn, sendBtn, leaveBtn, voiceBtn).
-const char *kStyleSheet = R"(
-QWidget { background: #313338; color: #dbdee1; font-size: 10pt; }
-QFrame#sidebar { background: #2b2d31; }
-QLabel { background: transparent; }
-QFrame#sidebar QLabel { color: #949ba4; font-size: 8pt; font-weight: 700; }
-QFrame#sidebar QLabel#brand { font-size: 20pt; font-weight: 700; color: #ffffff; }
-QFrame#sidebar QLabel#status { color: #949ba4; font-size: 10pt; font-weight: 400; }
-QLabel#header { font-size: 11pt; font-weight: 600; color: #ffffff; padding: 12px 16px; }
-QFrame#headerBar { border-bottom: 1px solid #26282c; }
-QLineEdit, QSpinBox {
-    background: #1e1f22; border: 1px solid transparent; border-radius: 6px;
-    padding: 7px 10px; selection-background-color: #5865f2;
-}
-QLineEdit:focus, QSpinBox:focus { border: 1px solid #5865f2; }
-QLineEdit:disabled, QSpinBox:disabled { color: #6d6f78; }
-QLineEdit#chatInput { background: #383a40; border-radius: 8px; padding: 10px 14px; }
-QPushButton {
-    background: #4e5058; color: #ffffff; border: none; border-radius: 6px; padding: 8px 14px;
-}
-QPushButton:hover { background: #6d6f78; }
-QPushButton:disabled { background: #3a3c41; color: #7a7d85; }
-QPushButton:checked { background: #da373c; }
-QPushButton#hostBtn, QPushButton#sendBtn { background: #5865f2; }
-QPushButton#hostBtn:hover, QPushButton#sendBtn:hover { background: #4752c4; }
-QPushButton#hostBtn:disabled, QPushButton#sendBtn:disabled { background: #3a3f7a; color: #8b90c0; }
-QPushButton#leaveBtn { background: #da373c; }
-QPushButton#leaveBtn:hover { background: #a12828; }
-QPushButton#voiceBtn { background: #248046; }
-QPushButton#voiceBtn:hover { background: #1a6334; }
-QPushButton#voiceBtn:disabled { background: #3a3c41; color: #7a7d85; }
-QPushButton#voiceBtn[inVoice="true"] { background: #4e5058; }
-QPushButton#voiceBtn[inVoice="true"]:hover { background: #6d6f78; }
-QFrame#sidebar QCheckBox { background: transparent; color: #dbdee1; }
-QListWidget, QListView { background: transparent; border: none; outline: none; }
-QListWidget::item { padding: 6px 8px; border-radius: 6px; }
-QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
-QScrollBar::handle:vertical { background: #1a1b1e; border-radius: 4px; min-height: 30px; }
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
-)";
-
-const QColor kSpeakingColor(0x3b, 0xa5, 0x5d);
-const QColor kInVoiceColor(0xdb, 0xde, 0xe1);
-const QColor kTextOnlyColor(0x94, 0x9b, 0xa4);
 
 } // namespace
 
@@ -76,9 +37,10 @@ TkeMainWindow::TkeMainWindow(QWidget *parent)
     , m_model(new TkeMessageModel(this))
     , m_voice(new TkeVoiceEngine(this))
     , m_upnp(new TkeUpnp(this))
+    , m_notifier(new TkeNotifier(this))
 {
     ui->setupUi(this);
-    setStyleSheet(QString::fromUtf8(kStyleSheet));
+    setStyleSheet(TkeTheme::current().styleSheet());
 
     ui->nameEdit->setText(qEnvironmentVariable("USERNAME", QStringLiteral("Misafir")));
 
@@ -99,10 +61,17 @@ TkeMainWindow::TkeMainWindow(QWidget *parent)
     connect(ui->voiceBtn, &QPushButton::clicked, this, &TkeMainWindow::toggleVoice);
 
     connect(ui->muteBtn, &QPushButton::toggled, m_voice, &TkeVoiceEngine::setMuted);
+    connect(ui->muteBtn, &QPushButton::toggled, this, [this](bool muted) { updateMicButton(muted); });
+    // Ses yalnızca kullanıcı tıklayınca (programatik sıfırlamada değil) çalsın.
+    connect(ui->muteBtn, &QPushButton::clicked, this, [this](bool muted) {
+        m_notifier->play(muted ? TkeNotifier::MicOff : TkeNotifier::MicOn);
+    });
+    ui->muteBtn->setShortcut(QKeySequence(QStringLiteral("Ctrl+M")));
+    updateMicButton(false);
     connect(ui->deafenBtn, &QPushButton::toggled, this, [this](bool on) {
         m_voice->setDeafened(on);
         // Kulağı kapatan mikrofonu da kapatmış olur; sustur düğmesini de buna göre göster.
-        ui->muteBtn->setEnabled(m_inVoice && !on);
+        ui->muteBtn->setEnabled(m_active && !on);
     });
 
     connect(m_voice, &TkeVoiceEngine::speakingChanged, this, [this](quint16 id, bool speaking) {
@@ -111,6 +80,11 @@ TkeMainWindow::TkeMainWindow(QWidget *parent)
         else
             m_speaking.remove(id);
         refreshUserList();
+        // Konuşan varken liste ~15 fps yeniden çizilir (halka ve çubuklar hareket etsin); yoksa durur.
+        if (m_speaking.isEmpty())
+            m_speakAnim->stop();
+        else if (!m_speakAnim->isActive())
+            m_speakAnim->start();
     });
     connect(m_voice, &TkeVoiceEngine::errorMessage, this,
             [this](const QString &msg) { ui->status->setText(msg); });
@@ -119,12 +93,33 @@ TkeMainWindow::TkeMainWindow(QWidget *parent)
             ui->status->setText(m_hostStatus + QLatin1Char('\n') + r.message);
     });
 
+    m_settings = new TkeSettingsDialog(m_voice, this);
+    ui->settingsBtn->setIcon(tkeGearIcon(TkeTheme::current().text));
+    ui->settingsBtn->setIconSize(QSize(18, 18));
+    connect(ui->settingsBtn, &QPushButton::clicked, this, [this] {
+        m_settings->show();
+        m_settings->raise();
+        m_settings->activateWindow();
+    });
+
+    ui->userList->setItemDelegate(new TkeUserDelegate(ui->userList));
+    m_speakAnim = new QTimer(this);
+    m_speakAnim->setInterval(66);
+    connect(m_speakAnim, &QTimer::timeout, ui->userList->viewport(), qOverload<>(&QWidget::update));
+
+    // Son kullanılan ad ve adres hatırlanır (şifre asla kaydedilmez).
+    QSettings prefs;
+    ui->nameEdit->setText(prefs.value(QStringLiteral("session/name"), ui->nameEdit->text()).toString());
+    ui->addrEdit->setText(prefs.value(QStringLiteral("session/address")).toString());
+    restoreGeometry(prefs.value(QStringLiteral("ui/geometry")).toByteArray());
+
     connectClientSignals();
     endSession(QStringLiteral("Bir sohbet başlat ya da mevcut bir sohbete katıl."));
 }
 
 TkeMainWindow::~TkeMainWindow()
 {
+    QSettings().setValue(QStringLiteral("ui/geometry"), saveGeometry());
     m_upnp->closeBlocking(); // router'daki yönlendirmeyi kapanırken geri al
     m_voice->stop();
     m_client->disconnectFromHost();
@@ -134,15 +129,40 @@ TkeMainWindow::~TkeMainWindow()
 
 void TkeMainWindow::connectClientSignals()
 {
-    connect(m_client, &TkeClient::welcomed, this, [this](const QString &, quint16, quint32) {
+    connect(m_client, &TkeClient::welcomed, this, [this](const QString &name, quint16, quint32) {
+        m_selfName = name;
         ui->chatInput->setFocus();
     });
     connect(m_client, &TkeClient::chatReceived, this,
             [this](const QString &from, const QString &text, qint64 ts) {
                 appendMessage(from, text, ts, false);
+                // Pencere öndeyken mesajı zaten görüyorsun; yalnızca arka plandayken ses çal.
+                if (from != m_selfName && !isActiveWindow())
+                    m_notifier->play(TkeNotifier::Message);
             });
     connect(m_client, &TkeClient::systemMessage, this,
-            [this](const QString &text, qint64 ts) { appendMessage({}, text, ts, true); });
+            [this](const QString &text, qint64 ts) {
+                appendMessage({}, text, ts, true);
+                // Host "<ad> katıldı / ayrıldı / sese katıldı / sesten ayrıldı" der; kendimizi sayma.
+                if (!m_selfName.isEmpty()) {
+                    // Tam eşleşme: "Ali" için "Ali Veli katıldı" susturulmasın.
+                    static const QStringList kSuffixes = {
+                        QStringLiteral(" katıldı"), QStringLiteral(" ayrıldı"),
+                        QStringLiteral(" sese katıldı"), QStringLiteral(" sesten ayrıldı")};
+                    for (const QString &suffix : kSuffixes) {
+                        if (text == m_selfName + suffix)
+                            return;
+                    }
+                }
+                if (text.endsWith(QStringLiteral(" sese katıldı")))
+                    m_notifier->play(TkeNotifier::VoiceJoin);
+                else if (text.endsWith(QStringLiteral(" sesten ayrıldı")))
+                    m_notifier->play(TkeNotifier::VoiceLeave);
+                else if (text.endsWith(QStringLiteral(" katıldı")))
+                    m_notifier->play(TkeNotifier::Join);
+                else if (text.endsWith(QStringLiteral(" ayrıldı")))
+                    m_notifier->play(TkeNotifier::Leave);
+            });
     connect(m_client, &TkeClient::usersChanged, this, [this](const QList<TkeUserInfo> &users) {
         m_users = users;
         refreshUserList();
@@ -178,7 +198,7 @@ QString TkeMainWindow::localAddresses(quint16 port) const
 
 void TkeMainWindow::startHosting()
 {
-    const quint16 port = quint16(ui->portSpin->value());
+    const quint16 port = TkeSettingsDialog::savedPort();
     const QString password = ui->passEdit->text();
     m_host->setPassword(password);
     if (!m_host->start(port)) {
@@ -186,6 +206,7 @@ void TkeMainWindow::startHosting()
         return;
     }
 
+    QSettings().setValue(QStringLiteral("session/name"), userName());
     m_model->clear();
     m_hostStatus = QStringLiteral("Sohbet açık. Aynı ağdaki arkadaşların bu adreslerden katılabilir:\n")
                    + localAddresses(port);
@@ -194,7 +215,7 @@ void TkeMainWindow::startHosting()
     beginSession(m_hostStatus);
     m_client->connectToHost(QStringLiteral("127.0.0.1"), port, userName(), password);
 
-    if (ui->upnpCheck->isChecked()) {
+    if (TkeSettingsDialog::savedUpnp()) {
         ui->status->setText(m_hostStatus + QStringLiteral("\nRouter'da port açılıyor..."));
         m_upnp->open(port, QStringLiteral("Talkie"));
     }
@@ -209,10 +230,27 @@ void TkeMainWindow::joinSession()
         return;
     }
 
+    // "adres:port" yazılabilir; yazılmazsa Ayarlar'daki port kullanılır.
+    QString host = addr;
+    quint16 port = TkeSettingsDialog::savedPort();
+    const int colon = addr.lastIndexOf(QLatin1Char(':'));
+    if (colon > 0 && addr.count(QLatin1Char(':')) == 1) {
+        bool ok = false;
+        const int p = addr.mid(colon + 1).toInt(&ok);
+        if (!ok || p < 1 || p > 65535) {
+            ui->status->setText(QStringLiteral("Port geçersiz (1-65535)."));
+            return;
+        }
+        host = addr.left(colon);
+        port = quint16(p);
+    }
+
+    QSettings prefs;
+    prefs.setValue(QStringLiteral("session/name"), userName());
+    prefs.setValue(QStringLiteral("session/address"), addr);
     m_model->clear();
     beginSession(QStringLiteral("Bağlanılıyor: ") + addr);
-    m_client->connectToHost(addr, quint16(ui->portSpin->value()), userName(),
-                            ui->passEdit->text());
+    m_client->connectToHost(host, port, userName(), ui->passEdit->text());
 }
 
 void TkeMainWindow::leaveSession()
@@ -238,6 +276,7 @@ void TkeMainWindow::toggleVoice()
         m_voice->stop();
         m_client->setVoiceActive(false);
         setVoiceUi(false);
+        m_notifier->play(TkeNotifier::VoiceLeave);
         return;
     }
 
@@ -248,6 +287,16 @@ void TkeMainWindow::toggleVoice()
         return; // hata mesajı errorMessage sinyaliyle durum satırına yazıldı
     }
     setVoiceUi(true);
+    m_notifier->play(TkeNotifier::VoiceJoin);
+}
+
+void TkeMainWindow::updateMicButton(bool muted)
+{
+    ui->muteBtn->setText(muted ? QStringLiteral("Kapalı") : QStringLiteral("Mikrofon"));
+    ui->muteBtn->setIcon(tkeMicIcon(TkeTheme::current().text, muted));
+    ui->muteBtn->setIconSize(QSize(18, 18));
+    ui->muteBtn->setToolTip(muted ? QStringLiteral("Mikrofon kapalı: açmak için tıkla (Ctrl+M)")
+                                  : QStringLiteral("Mikrofonu kapat (Ctrl+M)"));
 }
 
 void TkeMainWindow::setVoiceUi(bool inVoice)
@@ -270,12 +319,9 @@ void TkeMainWindow::refreshUserList()
 {
     ui->userList->clear();
     for (const TkeUserInfo &u : std::as_const(m_users)) {
-        const bool speaking = m_speaking.contains(u.id);
-        auto *item = new QListWidgetItem(
-            (u.inVoice ? QStringLiteral("♪ ") : QStringLiteral("   ")) + u.name);
-        item->setForeground(speaking ? kSpeakingColor
-                            : u.inVoice ? kInVoiceColor
-                                        : kTextOnlyColor);
+        auto *item = new QListWidgetItem(u.name);
+        item->setData(TkeUserDelegate::InVoiceRole, u.inVoice);
+        item->setData(TkeUserDelegate::SpeakingRole, m_speaking.contains(u.id));
         ui->userList->addItem(item);
     }
 }
@@ -284,14 +330,10 @@ void TkeMainWindow::beginSession(const QString &status)
 {
     m_active = true;
     ui->status->setText(status);
-    ui->hostBtn->hide();
-    ui->joinBtn->hide();
-    ui->leaveBtn->show();
-    ui->nameEdit->setEnabled(false);
-    ui->addrEdit->setEnabled(false);
-    ui->portSpin->setEnabled(false);
-    ui->passEdit->setEnabled(false);
-    ui->upnpCheck->setEnabled(false);
+    ui->connectPanel->hide();
+    ui->sessionPanel->show();
+    ui->muteBtn->setEnabled(true);
+    m_settings->setSessionActive(true);
     ui->chatInput->setEnabled(true);
     ui->sendBtn->setEnabled(true);
     ui->voiceBtn->setEnabled(true);
@@ -311,16 +353,15 @@ void TkeMainWindow::endSession(const QString &status)
 
     m_users.clear();
     m_speaking.clear();
+    m_selfName.clear();
+    if (m_speakAnim)
+        m_speakAnim->stop();
+    ui->muteBtn->setChecked(false); // yeni sohbette mikrofon açık başlar
 
     ui->status->setText(status);
-    ui->hostBtn->show();
-    ui->joinBtn->show();
-    ui->leaveBtn->hide();
-    ui->nameEdit->setEnabled(true);
-    ui->addrEdit->setEnabled(true);
-    ui->portSpin->setEnabled(true);
-    ui->passEdit->setEnabled(true);
-    ui->upnpCheck->setEnabled(true);
+    ui->connectPanel->show();
+    ui->sessionPanel->hide();
+    m_settings->setSessionActive(false);
     ui->chatInput->setEnabled(false);
     ui->sendBtn->setEnabled(false);
     ui->voiceBtn->setEnabled(false);

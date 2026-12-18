@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(Talkie VERSION 0.1 LANGUAGES C CXX)
+project(Talkie VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -82,11 +82,14 @@ set(TKE_NET_SOURCES
 
 set(PROJECT_SOURCES
         src/main.cpp
+        src/resources/fonts.qrc
 
         ${TKE_NET_SOURCES}
 
         src/audio/tkemixerdevice.cpp
         src/audio/tkemixerdevice.h
+        src/audio/tkenotifier.cpp
+        src/audio/tkenotifier.h
         src/audio/tkeopus.cpp
         src/audio/tkeopus.h
         src/audio/tkeechocanceller.cpp
@@ -102,6 +105,18 @@ set(PROJECT_SOURCES
         src/ui/tkemainwindow.ui
         src/ui/tkemessagedelegate.cpp
         src/ui/tkemessagedelegate.h
+        src/ui/tkesettingsdialog.cpp
+        src/ui/tkesettingsdialog.h
+        src/ui/tkesettingsdialog.ui
+        src/ui/tkeuserdelegate.cpp
+        src/ui/tkeuserdelegate.h
+        src/ui/tkeavatar.h
+        src/ui/tkeglass.cpp
+        src/ui/tkeicons.cpp
+        src/ui/tkeicons.h
+        src/ui/tkeglass.h
+        src/ui/tketheme.cpp
+        src/ui/tketheme.h
 
         ${TS_FILES}
 )
@@ -134,6 +149,8 @@ else()
 endif()
 
 target_include_directories(Talkie PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# Sürüm numarası tek yerden (project VERSION) gelir; uygulamada tkeversion.h üzerinden okunur.
+target_compile_definitions(Talkie PRIVATE TALKIE_VERSION="${PROJECT_VERSION}")
 target_link_libraries(Talkie PRIVATE
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::Network
@@ -170,6 +187,13 @@ if(TALKIE_BUILD_TESTS)
     target_link_libraries(tst_opus PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test opus)
     add_test(NAME tst_opus COMMAND tst_opus)
 
+    add_executable(tst_notifier tests/tst_notifier.cpp src/audio/tkenotifier.cpp
+                                src/audio/tkenotifier.h)
+    target_include_directories(tst_notifier PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(tst_notifier PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test
+                                               Qt${QT_VERSION_MAJOR}::Multimedia)
+    add_test(NAME tst_notifier COMMAND tst_notifier)
+
     add_executable(tst_aec tests/tst_aec.cpp src/audio/tkeechocanceller.cpp
                            src/audio/tkeechocanceller.h src/core/tkevoicepacket.h)
     target_include_directories(tst_aec PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -193,7 +217,7 @@ if(WIN32 AND QT_VERSION_MAJOR EQUAL 6)
     if(TKE_WINDEPLOYQT)
         add_custom_command(TARGET Talkie POST_BUILD
             COMMAND "${TKE_WINDEPLOYQT}" --no-translations --no-system-d3d-compiler
-                    --no-opengl-sw "$<TARGET_FILE:Talkie>"
+                    --no-opengl-sw --no-compiler-runtime --no-system-dxc-compiler "$<TARGET_FILE:Talkie>"
             COMMENT "windeployqt: Qt DLL'leri kopyalanıyor")
     endif()
 endif()

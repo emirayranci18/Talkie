@@ -1,12 +1,25 @@
 #include "ui/tkemainwindow.h"
 
 #include <QApplication>
+#include <QFont>
+#include <QFontDatabase>
 #include <QLocale>
+#include <QTimer>
 #include <QTranslator>
 
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+    QApplication::setOrganizationName(QStringLiteral("Talkie")); // QSettings (seçili ses cihazları)
+    QApplication::setApplicationName(QStringLiteral("Talkie"));
+    // Manrope (değişken font: tüm ağırlıklar tek dosyada) uygulamaya gömülü, kurulum gerekmez.
+    QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/fonts/Manrope-Variable.ttf"));
+    QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/fonts/Caveat-Bold.ttf")); // yalnızca "Talkie" logosu
+    QFont appFont(QStringLiteral("Manrope"), 10);
+    appFont.setStyleStrategy(QFont::PreferAntialias);
+    // Harf konumları tam piksele yuvarlanmasın (yoksa harf aralıkları 1px oynar, yazı "pikselli" durur).
+    appFont.setHintingPreference(QFont::PreferNoHinting);
+    a.setFont(appFont);
     a.setStyle(QStringLiteral("Fusion")); // QSS temasının her platformda aynı görünmesi için
 
     QTranslator translator;
@@ -20,5 +33,17 @@ int main(int argc, char *argv[])
     }
     TkeMainWindow w;
     w.show();
+
+    // Geliştirici aracı: `Talkie --screenshot dosya.png` pencereyi PNG'ye çizip çıkar
+    // (arayüz değişikliklerini ekrana bakmadan kontrol etmek için).
+    const QStringList args = QApplication::arguments();
+    const int shot = int(args.indexOf(QStringLiteral("--screenshot")));
+    if (shot >= 0 && shot + 1 < args.size()) {
+        const QString path = args.at(shot + 1);
+        QTimer::singleShot(1200, &a, [&w, &a, path] {
+            w.grab().save(path);
+            a.quit();
+        });
+    }
     return a.exec();
 }

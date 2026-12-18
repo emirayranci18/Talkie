@@ -1,6 +1,7 @@
 #ifndef TKEVOICEENGINE_H
 #define TKEVOICEENGINE_H
 
+#include <QAudioDevice>
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QHash>
@@ -34,12 +35,24 @@ public:
     void stop();
     bool isActive() const { return m_active; }
 
+    // Boş id = sistem varsayılanı. Ses açıkken çağrılırsa cihaz anında değişir.
+    void setInputDevice(const QByteArray &id);
+    void setOutputDevice(const QByteArray &id);
+
+    // Konuşma eşiği ve seviye göstergesi aynı (logaritmik) 0..100 ölçeğini kullanır, böylece
+    // kaydırıcı ile seviye çubuğu yan yana kıyaslanabilir.
+    static int levelToPercent(double rms);
+    static double percentToThreshold(int percent);
+    static constexpr int kDefaultThresholdPercent = 46; // ≈ 0.012
+    void setThresholdPercent(int percent);
+
     void setMuted(bool muted) { m_muted = muted; }
     void setDeafened(bool deafened);
 
 signals:
     void speakingChanged(quint16 userId, bool speaking);
     void errorMessage(const QString &message);
+    void micLevel(int percent); // ses açıkken ~40 ms'de bir; susturulmuşsa 0
 
 private slots:
     void onUdpConnected();
@@ -49,6 +62,11 @@ private slots:
     void updateSpeaking();
 
 private:
+    bool startAudio();
+    void stopAudio();
+    void restartAudio();
+    static QAudioDevice findDevice(const QList<QAudioDevice> &devices, const QByteArray &id,
+                                   const QAudioDevice &fallback);
     void processMicFrame(const QByteArray &frame);
     void setLocalSpeaking(bool speaking);
 
@@ -69,6 +87,11 @@ private:
     QByteArray m_micBuf;
     QHash<quint16, qint64> m_lastHeard;
     QHash<quint16, bool> m_speaking;
+
+    double m_threshold = 0.012;
+    int m_levelTick = 0;
+    QByteArray m_inputId;
+    QByteArray m_outputId;
 
     quint16 m_selfId = 0;
     quint32 m_token = 0;

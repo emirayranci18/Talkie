@@ -9,6 +9,15 @@
 - [x] Mesaj listesi özel çizimli (delegate), bellekte en fazla 5000 mesaj
 - [x] Sesli sohbet v1: ham PCM 16 kHz mono, UDP, host relay, jitter/mixer, konuşma algılama
 - [x] Sese katıl / Sustur / Sağır et düğmeleri, konuşan kişi yeşil
+- [x] Mikrofon / hoparlör seçimi (ses açıkken de değişir, seçim hatırlanır)
+- [x] Mikrofon seviye çubuğu ve konuşma eşiği kaydırıcısı
+- [x] Ayarlar penceresi (ses cihazları, eşik, port, UPnP); sol panel bağlanmadan önce/sonra olarak sadeleşti; ad/adres/pencere boyutu hatırlanıyor
+- [x] Kullanıcı listesi: avatar + konuşan kişide yeşil halka; mesajlarda gruplama, tıklanabilir linkler
+- [x] Cam (liquid glass) tema: 32px kartlar, hap düğmeler, tüm renkler tketheme.cpp'de tek yerde (yer tutucu palet, gerçek renkler bekleniyor)
+- [x] Yazı tipleri: Manrope (arayüz) ve Caveat ("Talkie" logosu) uygulamaya gömülü; kontroller 64px yüksek (Qt, yarıçap yüksekliğin yarısından büyükse köşeyi hiç yuvarlamaz)
+- [x] Bildirim sesleri: katılma, ayrılma, arka planda yeni mesaj (kodla üretilen kısa sesler, Ayarlar'dan kapatılır; kulakla denenmedi)
+- [x] Mikrofon düğmesi bağlanınca aktif (ikonlu, Ctrl+M, durum sese girip çıkınca korunur), açma/kapama sesleri; sese katılma/ayrılma için ayrı sesler; konuşan kişi limon hap + nabız halkası + hareketli çubuklarla belirgin (kulakla/ekranda gerçek denenmedi)
+- [x] Dağıtım paketi: `tools\package.ps1` Release derler, Qt DLL'leri + VC++ çalışma zamanını toplar, `dist\Talkie-<sürüm>-win64.zip` (22 MB) ve .sha256 üretir; sürüm numarası CMake'ten, Ayarlar'da görünür; README ve THIRD_PARTY.md yazıldı
 - [x] Oda şifresi (challenge-response, yanlış denemede kilitleme)
 - [x] UPnP ile otomatik port açma (TCP+UDP), kapanışta geri alma
 - [x] Opus ses sıkıştırması (~24 kbit/s, kayıp paket telafisi FEC/PLC)
@@ -28,8 +37,6 @@
 ## Ses
 
 - [ ] **P2** Yankı engelleme gerçek cihazlarla denenmeli; yetmezse `webrtc-audio-processing`'e geç (daha kaliteli ama derlemesi zor)
-- [ ] **P2** Mikrofon / hoparlör seçimi (şu an sadece Windows varsayılan cihazı)
-- [ ] **P2** Mikrofon hassasiyeti (konuşma algılama eşiği) ayarı ve ses seviyesi göstergesi
 - [ ] **P2** Basıp konuş (push-to-talk) seçeneği
 - [ ] **P2** Çok kişi aynı anda yüksek sesle konuşunca kırpılmayı azalt (otomatik seviye dengeleme)
 - [ ] **P3** Kişi başına ses seviyesi ayarı
@@ -48,7 +55,7 @@
 
 - [ ] **P2** Çerçevesiz pencere, Discord tarzı özel başlık çubuğu
 - [ ] **P2** Mesaj geçmişi (SQLite), sayfa sayfa yükleme
-- [ ] **P2** Bildirim sesleri (biri katıldı / mesaj geldi), sistem tepsisi simgesi
+- [ ] **P2** Sistem tepsisi simgesi (bildirim sesleri tamam)
 - [ ] **P3** Resim ve dosya paylaşımı
 - [ ] **P3** Emoji seçici, mesajlarda link önizleme
 - [ ] **P3** Avatar renkleri/ikonlar, kanal listesi (şu an tek "# genel" odası)
@@ -56,13 +63,16 @@
 
 ## Sonraya
 
+
+- [ ] Gerçek bulanıklık (Windows 11 Acrylic/Mica arka plan) — şimdilik cam görünümü çizimle taklit ediliyor
+
 - [ ] Kamera (video)
 - [ ] Ekran paylaşımı
 
 ## Proje düzeni
 
-- [ ] **P2** README: kurulum, nasıl bağlanılır, port yönlendirme, kulaklık uyarısı
-- [ ] **P2** Dağıtım: `windeployqt` ile tek klasör/ZIP, arkadaşlara verilebilir paket
+- [ ] **P1** Sürüm uyuşmazlığı kontrolü: host ile istemci sürümü farklıysa bağlanmayı reddet ("güncelleme gerekli")
+- [ ] **P2** "Yeni sürüm var" bildirimi (GitHub Releases'e bakar); sonra istenirse otomatik güncelleme (SHA-256 doğrulamalı)
 - [ ] **P3** Temel kod gözden geçirme (özellikle ağ tarafı: kötü niyetli paket/satır dayanıklılığı)
 
 ## Bilinen sınırlar

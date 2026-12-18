@@ -9,7 +9,10 @@
 
 class TkeHost;
 class TkeMessageModel;
+class TkeNotifier;
+class TkeSettingsDialog;
 class TkeUpnp;
+class QTimer;
 class TkeVoiceEngine;
 
 QT_BEGIN_NAMESPACE
@@ -40,6 +43,7 @@ private:
     void beginSession(const QString &status);
     void endSession(const QString &status);
     void setVoiceUi(bool inVoice);
+    void updateMicButton(bool muted);
     void refreshUserList();
     void appendMessage(const QString &sender, const QString &text, qint64 ts, bool system);
     QString userName() const;
@@ -51,6 +55,10 @@ private:
     TkeMessageModel *m_model = nullptr;
     TkeVoiceEngine *m_voice = nullptr;
     TkeUpnp *m_upnp = nullptr;
+    TkeSettingsDialog *m_settings = nullptr;
+    TkeNotifier *m_notifier = nullptr;
+    QTimer *m_speakAnim = nullptr;
+    QString m_selfName; // host'un bana verdiği ad; kendi katılma/mesaj bildirimlerimizi susturmak için
     QString m_hostStatus; // "Sohbet açık..." metni; UPnP sonucu bunun altına eklenir
     bool m_active = false;
     bool m_inVoice = false;

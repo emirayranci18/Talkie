@@ -84,3 +84,7 @@ CMakeLists.txt.user*
 # CLion
 .idea/
 /cmake-build-*/
+
+# Dağıtım paketleri (tools/package.ps1 üretir)
+/dist/
+/build-pkg/
