@@ -9,8 +9,10 @@
 
 // Satır tabanlı JSON protokolü: her mesaj tek satır, sonu '\n'.
 //
-//  host -> istemci : {"t":"challenge","nonce":"<hex>","auth":true|false}   (bağlanınca ilk mesaj)
-//  istemci -> host : {"t":"hello","name":"...","proof":"<hex>"}   (proof yalnızca auth=true ise)
+//  host -> istemci : {"t":"challenge","nonce":"<hex>","auth":true|false,"proto":N,"version":"x.y.z"}
+//                    (bağlanınca ilk mesaj)
+//  istemci -> host : {"t":"hello","name":"...","proof":"<hex>","proto":N,"version":"x.y.z"}
+//                    (proof yalnızca auth=true ise)
 //                    {"t":"chat","text":"..."}
 //  host -> istemci : {"t":"denied","reason":"..."}   (şifre yanlış; ardından bağlantı kapanır)
 //                    {"t":"welcome","name":"..."}    (host'un verdiği benzersiz ad)
@@ -20,6 +22,10 @@
 namespace TkeProtocol {
 
 inline constexpr quint16 kDefaultPort = 45454;
+// Protokol (mesaj ve ses formatı) uyumluluk numarası. Uygulama sürümünden BAĞIMSIZDIR: yalnızca
+// birbirini anlamayacak bir değişiklik yapıldığında (yeni alan zorunluysa, ses/paket biçimi
+// değiştiyse) artırılır. Farklı numaralı iki Talkie bağlanamaz ve kullanıcıya "güncelle" denir.
+inline constexpr int kProtocolVersion = 1;
 inline constexpr int kMaxLineBytes = 64 * 1024;
 inline constexpr int kMaxTextChars = 4000;
 inline constexpr int kMaxNameChars = 24;

@@ -91,3 +91,36 @@ QIcon tkeMicIcon(const QColor &color, bool slashed, int logicalSize)
     p.end();
     return QIcon(pm);
 }
+
+QIcon tkeWindowIcon(TkeWindowIcon kind, const QColor &color, int logicalSize)
+{
+    constexpr int kScale = 4;
+    const int px = logicalSize * kScale;
+    QPixmap pm(px, px);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    const qreal u = px / 16.0;
+    p.setPen(QPen(color, 1.5 * u, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+    switch (kind) {
+    case TkeWindowIcon::Minimize:
+        p.drawLine(QPointF(3.5 * u, 11 * u), QPointF(12.5 * u, 11 * u));
+        break;
+    case TkeWindowIcon::Maximize:
+        p.drawRoundedRect(QRectF(3.5 * u, 3.5 * u, 9 * u, 9 * u), 2 * u, 2 * u);
+        break;
+    case TkeWindowIcon::Restore:
+        p.drawRoundedRect(QRectF(3 * u, 5.5 * u, 7.5 * u, 7.5 * u), 1.8 * u, 1.8 * u);
+        p.drawLine(QPointF(6 * u, 3 * u), QPointF(11 * u, 3 * u));
+        p.drawLine(QPointF(11 * u, 3 * u), QPointF(13 * u, 5 * u));
+        p.drawLine(QPointF(13 * u, 5 * u), QPointF(13 * u, 10 * u));
+        break;
+    case TkeWindowIcon::Close:
+        p.drawLine(QPointF(4 * u, 4 * u), QPointF(12 * u, 12 * u));
+        p.drawLine(QPointF(12 * u, 4 * u), QPointF(4 * u, 12 * u));
+        break;
+    }
+    p.end();
+    return QIcon(pm);
+}

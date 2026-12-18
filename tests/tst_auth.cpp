@@ -39,6 +39,28 @@ struct RawPeer {
     void send(const QJsonObject &o) { sock.write(TkeProtocol::encode(o)); }
 };
 
+// Verilen "challenge" satırını gönderen ve gelen her şeyi kaydeden sahte host (eski/uyumsuz host testi).
+class FakeHost : public QObject
+{
+public:
+    explicit FakeHost(const QJsonObject &challenge)
+        : m_challenge(challenge)
+    {
+        m_server.listen(QHostAddress::LocalHost);
+        connect(&m_server, &QTcpServer::newConnection, this, [this] {
+            QTcpSocket *s = m_server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, this, [this, s] { received += s->readAll(); });
+            s->write(TkeProtocol::encode(m_challenge));
+        });
+    }
+    quint16 port() const { return m_server.serverPort(); }
+    QByteArray received;
+
+private:
+    QTcpServer m_server;
+    QJsonObject m_challenge;
+};
+
 } // namespace
 
 class TstAuth : public QObject
@@ -148,7 +170,8 @@ private slots:
         // a'nın nonce'u için doğru kanıt, b'nin bağlantısında geçersiz olmalı (tekrar saldırısı).
         const QByteArray proofA = TkeProtocol::authProof(
             "gizli", a.find("challenge").value("nonce").toString().toLatin1());
-        b.send({{"t", "hello"}, {"name", "replay"}, {"proof", QString::fromLatin1(proofA)}});
+        b.send({{"t", "hello"}, {"name", "replay"}, {"proof", QString::fromLatin1(proofA)},
+                {"proto", TkeProtocol::kProtocolVersion}});
         QTRY_VERIFY_WITH_TIMEOUT(!b.find("denied").isEmpty(), 3000);
         QVERIFY(b.find("welcome").isEmpty());
     }
@@ -210,6 +233,100 @@ private slots:
         connect(&c, &TkeClient::welcomed, this, [&] { welcomed = true; });
         c.connectToHost("127.0.0.1", kPort, "ali", "gizli");
         QTRY_VERIFY_WITH_TIMEOUT(welcomed, 3000);
+    }
+
+    // ---- sürüm uyumluluğu
+    void oldClientWithoutProtoIsToldToUpdateNotAskedForPassword()
+    {
+        TkeHost host;
+        host.setPassword("gizli");
+        QVERIFY(host.start(kPort));
+        RawPeer p;
+        p.connectTo(kPort);
+        QTRY_VERIFY_WITH_TIMEOUT(!p.find("challenge").isEmpty(), 3000);
+        p.send({{"t", "hello"}, {"name", "eski"}}); // proto alanı yok = eski sürüm
+        QTRY_VERIFY_WITH_TIMEOUT(!p.find("denied").isEmpty(), 3000);
+        const QJsonObject d = p.find("denied");
+        QCOMPARE(d.value("code").toString(), QString("version"));
+        QVERIFY2(d.value("reason").toString().contains("Güncel"), qPrintable(d.value("reason").toString()));
+        QVERIFY(p.find("welcome").isEmpty());
+    }
+
+    void futureClientIsToldTheHostIsOlder()
+    {
+        TkeHost host;
+        QVERIFY(host.start(kPort));
+        RawPeer p;
+        p.connectTo(kPort);
+        QTRY_VERIFY_WITH_TIMEOUT(!p.find("challenge").isEmpty(), 3000);
+        p.send({{"t", "hello"}, {"name", "yeni"}, {"proto", TkeProtocol::kProtocolVersion + 5},
+                {"version", "9.9.9"}});
+        QTRY_VERIFY_WITH_TIMEOUT(!p.find("denied").isEmpty(), 3000);
+        QVERIFY2(p.find("denied").value("reason").toString().contains("eski"),
+                 qPrintable(p.find("denied").value("reason").toString()));
+        QVERIFY(p.find("welcome").isEmpty());
+    }
+
+    void versionMismatchDoesNotCountAsPasswordFailure()
+    {
+        TkeHost host;
+        host.setPassword("gizli");
+        QVERIFY(host.start(kPort));
+        for (int i = 0; i < TkeProtocol::kMaxAuthFailures + 2; ++i) {
+            RawPeer p;
+            p.connectTo(kPort);
+            QTRY_VERIFY_WITH_TIMEOUT(!p.find("challenge").isEmpty(), 3000);
+            p.send({{"t", "hello"}, {"name", "eski"}});
+            QTRY_VERIFY_WITH_TIMEOUT(!p.find("denied").isEmpty(), 3000);
+        }
+        // Eski sürümlerin tekrar tekrar denemesi adresi kilitlememeli: doğru şifreli yeni istemci girer.
+        TkeClient c;
+        bool welcomed = false;
+        connect(&c, &TkeClient::welcomed, this, [&] { welcomed = true; });
+        c.connectToHost("127.0.0.1", kPort, "ali", "gizli");
+        QTRY_VERIFY_WITH_TIMEOUT(welcomed, 3000);
+    }
+
+    void clientRefusesAnOldHostWithoutSendingHello()
+    {
+        FakeHost old({{"t", "challenge"}, {"nonce", "abcd"}, {"auth", false}}); // proto yok
+        TkeClient c;
+        QString reason;
+        bool welcomed = false;
+        connect(&c, &TkeClient::denied, this, [&](const QString &r) { reason = r; });
+        connect(&c, &TkeClient::welcomed, this, [&] { welcomed = true; });
+        c.connectToHost("127.0.0.1", old.port(), "ali", "");
+        QTRY_VERIFY_WITH_TIMEOUT(!reason.isEmpty(), 3000);
+        QVERIFY2(reason.contains("eski"), qPrintable(reason));
+        QVERIFY(!welcomed);
+        QTest::qWait(200);
+        QVERIFY2(old.received.isEmpty(), "uyumsuz host'a ad/şifre kanıtı gönderilmemeli");
+    }
+
+    void clientRefusesANewerHostAndSaysToUpdate()
+    {
+        FakeHost future({{"t", "challenge"}, {"nonce", "abcd"}, {"auth", false},
+                         {"proto", TkeProtocol::kProtocolVersion + 3}, {"version", "5.0.0"}});
+        TkeClient c;
+        QString reason;
+        connect(&c, &TkeClient::denied, this, [&](const QString &r) { reason = r; });
+        c.connectToHost("127.0.0.1", future.port(), "ali", "");
+        QTRY_VERIFY_WITH_TIMEOUT(!reason.isEmpty(), 3000);
+        QVERIFY2(reason.contains("Güncel") && reason.contains("5.0.0"), qPrintable(reason));
+        QTest::qWait(200);
+        QVERIFY(future.received.isEmpty());
+    }
+
+    void challengeAdvertisesProtocolAndVersion()
+    {
+        TkeHost host;
+        QVERIFY(host.start(kPort));
+        RawPeer p;
+        p.connectTo(kPort);
+        QTRY_VERIFY_WITH_TIMEOUT(!p.find("challenge").isEmpty(), 3000);
+        const QJsonObject c = p.find("challenge");
+        QCOMPARE(c.value("proto").toInt(), TkeProtocol::kProtocolVersion);
+        QVERIFY(!c.value("version").toString().isEmpty());
     }
 };
 

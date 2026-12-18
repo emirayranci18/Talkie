@@ -1,5 +1,6 @@
 #include "tkeclient.h"
 #include "core/tkeprotocol.h"
+#include "core/tkeversion.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -86,8 +87,25 @@ void TkeClient::handleLine(const QByteArray &line)
         double(QDateTime::currentMSecsSinceEpoch())));
 
     if (type == QLatin1String("challenge")) {
+        // Host'un protokol sürümü bizimkiyle uyuşmuyorsa hiç hello göndermeden kullanıcıya söyle.
+        const int hostProto = obj.value(QStringLiteral("proto")).toInt(0); // eski host: alan yok
+        if (hostProto != TkeProtocol::kProtocolVersion) {
+            const QString hostVer = obj.value(QStringLiteral("version")).toString();
+            const QString mine = QString::fromLatin1(TkeVersion::kString);
+            emit denied(hostProto < TkeProtocol::kProtocolVersion
+                            ? QStringLiteral("Bu sohbeti açan kişinin Talkie'si (%1) seninkinden "
+                                             "(%2) eski. Ondan güncellemesini iste.")
+                                  .arg(hostVer.isEmpty() ? QStringLiteral("eski sürüm") : hostVer, mine)
+                            : QStringLiteral("Talkie sürümün (%1) bu sohbetin sürümüyle (%2) "
+                                             "uyumsuz. Güncel Talkie'yi indirip tekrar dene.")
+                                  .arg(mine, hostVer));
+            m_socket.abort();
+            return;
+        }
         QJsonObject hello{{QStringLiteral("t"), QStringLiteral("hello")},
-                          {QStringLiteral("name"), m_name}};
+                          {QStringLiteral("name"), m_name},
+                          {QStringLiteral("proto"), TkeProtocol::kProtocolVersion},
+                          {QStringLiteral("version"), QString::fromLatin1(TkeVersion::kString)}};
         if (obj.value(QStringLiteral("auth")).toBool()) {
             const QByteArray nonce = obj.value(QStringLiteral("nonce")).toString().toLatin1();
             hello.insert(QStringLiteral("proof"),

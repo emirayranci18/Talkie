@@ -18,6 +18,10 @@
 - [x] Bildirim sesleri: katılma, ayrılma, arka planda yeni mesaj (kodla üretilen kısa sesler, Ayarlar'dan kapatılır; kulakla denenmedi)
 - [x] Mikrofon düğmesi bağlanınca aktif (ikonlu, Ctrl+M, durum sese girip çıkınca korunur), açma/kapama sesleri; sese katılma/ayrılma için ayrı sesler; konuşan kişi limon hap + nabız halkası + hareketli çubuklarla belirgin (kulakla/ekranda gerçek denenmedi)
 - [x] Dağıtım paketi: `tools\package.ps1` Release derler, Qt DLL'leri + VC++ çalışma zamanını toplar, `dist\Talkie-<sürüm>-win64.zip` (22 MB) ve .sha256 üretir; sürüm numarası CMake'ten, Ayarlar'da görünür; README ve THIRD_PARTY.md yazıldı
+- [x] Protokol sürüm kontrolü: host ve istemci birbirinin protokol numarasını doğrular, uyumsuzsa "güncelle" mesajı (şifre sorulmadan, deneme sayısına yazılmadan); numara tkeprotocol.h'deki kProtocolVersion
+- [x] Çerçevesiz, 40px yuvarlak köşeli, gölgeli kendi pencere çerçevemiz (başlık çubuğu, taşıma, boyutlandırma, tam ekran); Ayarlar penceresi de aynı dilde
+- [x] Yeni sürüm bildirimi: GitHub Releases'e bakar (açılışta + 6 saatte bir, Ayarlar'dan kapatılır), başlık çubuğunda "Yeni sürüm x.y.z · İndir" düğmesi; kendi kendine bir şey indirmez
+- [x] DESIGN.md: yazı tipleri, renk kodları, yarıçaplar, bileşenler
 - [x] Oda şifresi (challenge-response, yanlış denemede kilitleme)
 - [x] UPnP ile otomatik port açma (TCP+UDP), kapanışta geri alma
 - [x] Opus ses sıkıştırması (~24 kbit/s, kayıp paket telafisi FEC/PLC)
@@ -53,7 +57,6 @@
 
 ## Arayüz
 
-- [ ] **P2** Çerçevesiz pencere, Discord tarzı özel başlık çubuğu
 - [ ] **P2** Mesaj geçmişi (SQLite), sayfa sayfa yükleme
 - [ ] **P2** Sistem tepsisi simgesi (bildirim sesleri tamam)
 - [ ] **P3** Resim ve dosya paylaşımı
@@ -71,8 +74,7 @@
 
 ## Proje düzeni
 
-- [ ] **P1** Sürüm uyuşmazlığı kontrolü: host ile istemci sürümü farklıysa bağlanmayı reddet ("güncelleme gerekli")
-- [ ] **P2** "Yeni sürüm var" bildirimi (GitHub Releases'e bakar); sonra istenirse otomatik güncelleme (SHA-256 doğrulamalı)
+- [ ] **P3** Otomatik güncelleme (indir + kur + yeniden başlat, SHA-256 doğrulamalı); şimdilik yalnızca "Yeni sürüm" bildirimi var
 - [ ] **P3** Temel kod gözden geçirme (özellikle ağ tarafı: kötü niyetli paket/satır dayanıklılığı)
 
 ## Bilinen sınırlar

@@ -6,10 +6,13 @@
 #include "model/tkemessagemodel.h"
 #include "net/tkeclient.h"
 #include "net/tkehost.h"
+#include "net/tkeupdatechecker.h"
 #include "net/tkeupnp.h"
+#include "tkeglass.h"
 #include "tkemessagedelegate.h"
 #include "tkeicons.h"
 #include "tkesettingsdialog.h"
+#include "tketitlebar.h"
 #include "tketheme.h"
 #include "tkeuserdelegate.h"
 
@@ -17,6 +20,7 @@
 #include <QBrush>
 #include <QHostAddress>
 #include <QAudioDevice>
+#include <QDesktopServices>
 #include <QListWidgetItem>
 #include <QMediaDevices>
 #include <QSettings>
@@ -39,7 +43,23 @@ TkeMainWindow::TkeMainWindow(QWidget *parent)
     , m_upnp(new TkeUpnp(this))
     , m_notifier(new TkeNotifier(this))
 {
+    // Çerçevesiz, şeffaf zeminli pencere: çerçeveyi ve yuvarlak köşeleri kendimiz çiziyoruz
+    setWindowFlag(Qt::FramelessWindowHint, true);
+    setAttribute(Qt::WA_TranslucentBackground, true);
     ui->setupUi(this);
+    ui->centralwidget->setResizable(true);
+    ui->rootLayout->setContentsMargins(16, 0, 16, 16); // üst boşluğu başlık çubuğu veriyor
+    ui->titleBar->setTitle(QStringLiteral("Talkie"));
+    connect(ui->titleBar, &TkeTitleBar::minimizeRequested, this, &QWidget::showMinimized);
+    connect(ui->titleBar, &TkeTitleBar::maximizeToggleRequested, this, [this] {
+        if (isMaximized())
+            showNormal();
+        else
+            showMaximized();
+    });
+    connect(ui->titleBar, &TkeTitleBar::closeRequested, this, &QWidget::close);
+    connect(ui->titleBar, &TkeTitleBar::updateClicked, this,
+            [](const QUrl &url) { QDesktopServices::openUrl(url); });
     setStyleSheet(TkeTheme::current().styleSheet());
 
     ui->nameEdit->setText(qEnvironmentVariable("USERNAME", QStringLiteral("Misafir")));
@@ -112,9 +132,38 @@ TkeMainWindow::TkeMainWindow(QWidget *parent)
     ui->nameEdit->setText(prefs.value(QStringLiteral("session/name"), ui->nameEdit->text()).toString());
     ui->addrEdit->setText(prefs.value(QStringLiteral("session/address")).toString());
     restoreGeometry(prefs.value(QStringLiteral("ui/geometry")).toByteArray());
+    applyWindowChrome();
+
+    // Yeni sürüm denetimi: açılıştan kısa süre sonra ve sonra 6 saatte bir (Ayarlar'dan kapatılabilir)
+    m_updater = new TkeUpdateChecker(this);
+    connect(m_updater, &TkeUpdateChecker::updateAvailable, this,
+            [this](const QString &version, const QUrl &url) { ui->titleBar->showUpdate(version, url); });
+    QTimer::singleShot(5000, m_updater, &TkeUpdateChecker::check);
+    auto *recheck = new QTimer(this);
+    recheck->setInterval(6 * 60 * 60 * 1000);
+    connect(recheck, &QTimer::timeout, m_updater, &TkeUpdateChecker::check);
+    recheck->start();
 
     connectClientSignals();
     endSession(QStringLiteral("Bir sohbet başlat ya da mevcut bir sohbete katıl."));
+}
+
+void TkeMainWindow::applyWindowChrome()
+{
+    // Tam ekranda gölge payı ve yuvarlak köşe kalkar; normalde pencere şeffaf kenarlı ve yuvarlak.
+    const bool full = isMaximized() || isFullScreen();
+    const TkeTheme &theme = TkeTheme::current();
+    const int shadow = full ? 0 : theme.windowShadow;
+    ui->centralwidget->setChrome(shadow, full ? 0 : theme.radiusWindow);
+    ui->windowLayout->setContentsMargins(shadow, shadow, shadow, shadow);
+    ui->titleBar->setMaximized(full);
+}
+
+void TkeMainWindow::changeEvent(QEvent *event)
+{
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::WindowStateChange)
+        applyWindowChrome();
 }
 
 TkeMainWindow::~TkeMainWindow()

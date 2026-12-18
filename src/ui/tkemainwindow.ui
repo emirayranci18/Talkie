@@ -20,7 +20,28 @@
    <string>Talkie</string>
   </property>
   <widget class="TkeBackdrop" name="centralwidget">
-   <layout class="QHBoxLayout" name="rootLayout" stretch="0,1">
+   <layout class="QVBoxLayout" name="windowLayout">
+    <property name="spacing">
+     <number>0</number>
+    </property>
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
+    <item>
+     <widget class="TkeTitleBar" name="titleBar" native="true"/>
+    </item>
+    <item>
+     <widget class="QWidget" name="contentArea" native="true">
+      <layout class="QHBoxLayout" name="rootLayout" stretch="0,1">
     <property name="spacing">
      <number>16</number>
     </property>
@@ -471,9 +492,18 @@
      </widget>
     </item>
    </layout>
+     </widget>
+    </item>
+   </layout>
   </widget>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>TkeTitleBar</class>
+   <extends>QWidget</extends>
+   <header>tketitlebar.h</header>
+   <container>1</container>
+  </customwidget>
   <customwidget>
    <class>TkeBackdrop</class>
    <extends>QWidget</extends>

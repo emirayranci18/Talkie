@@ -1,6 +1,7 @@
 #include "tkehost.h"
 #include "core/tkeprotocol.h"
 #include "core/tkevoicepacket.h"
+#include "core/tkeversion.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -73,7 +74,9 @@ void TkeHost::onNewConnection()
 
         send(sock, {{QStringLiteral("t"), QStringLiteral("challenge")},
                     {QStringLiteral("nonce"), QString::fromLatin1(peer.nonce)},
-                    {QStringLiteral("auth"), !m_password.isEmpty()}});
+                    {QStringLiteral("auth"), !m_password.isEmpty()},
+                    {QStringLiteral("proto"), TkeProtocol::kProtocolVersion},
+                    {QStringLiteral("version"), QString::fromLatin1(TkeVersion::kString)}});
     }
 }
 
@@ -152,6 +155,27 @@ void TkeHost::handleLine(QTcpSocket *sock, const QByteArray &line)
     if (type == QLatin1String("hello")) {
         if (peer.hello)
             return;
+
+        // Sürüm uyumluluğu şifreden ÖNCE bakılır: eski sürüm, şifre sorulmadan net bir cevap alır.
+        const int proto = obj.value(QStringLiteral("proto")).toInt(0); // eski istemcilerde alan yok
+        if (proto != TkeProtocol::kProtocolVersion) {
+            const QString theirs = obj.value(QStringLiteral("version")).toString();
+            const QString mine = QString::fromLatin1(TkeVersion::kString);
+            const QString who = theirs.isEmpty() ? QStringLiteral("eski bir sürüm")
+                                                 : QStringLiteral("sürüm %1").arg(theirs);
+            const bool clientOlder = proto < TkeProtocol::kProtocolVersion;
+            send(sock, {{QStringLiteral("t"), QStringLiteral("denied")},
+                        {QStringLiteral("code"), QStringLiteral("version")},
+                        {QStringLiteral("reason"),
+                         clientOlder
+                             ? QStringLiteral("Talkie sürümün (%1) bu sohbetin sürümüyle (%2) "
+                                              "uyumsuz. Güncel Talkie'yi indirip tekrar dene.")
+                                   .arg(who, mine)
+                             : QStringLiteral("Bu sohbeti açan kişinin Talkie'si (%1) seninkinden "
+                                              "eski. Ondan güncellemesini iste.").arg(mine)}});
+            sock->disconnectFromHost();
+            return;
+        }
 
         if (!m_password.isEmpty()) {
             const QByteArray proof = obj.value(QStringLiteral("proof")).toString().toLatin1();

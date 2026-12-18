@@ -4,6 +4,10 @@
 #include "audio/tkevoiceengine.h"
 #include "core/tkeprotocol.h"
 #include "core/tkeversion.h"
+#include "net/tkeupdatechecker.h"
+#include "tkeglass.h"
+#include "tketheme.h"
+#include "tketitlebar.h"
 
 #include <QAudioDevice>
 #include <QMediaDevices>
@@ -35,12 +39,20 @@ TkeSettingsDialog::TkeSettingsDialog(TkeVoiceEngine *voice, QWidget *parent)
     , m_voice(voice)
 {
     ui->setupUi(this);
-    setWindowFlag(Qt::WindowContextHelpButtonHint, false);
+    // Çerçevesiz, yuvarlak köşeli, gölgeli pencere (ana pencereyle aynı dil)
+    setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_TranslucentBackground, true);
+    const TkeTheme &theme = TkeTheme::current();
+    ui->root->setChrome(theme.windowShadow, theme.radiusWindow);
+    ui->titleBar->setTitle(QStringLiteral("Ayarlar"));
+    ui->titleBar->setMinMaxVisible(false);
+    connect(ui->titleBar, &TkeTitleBar::closeRequested, this, &QDialog::accept);
 
     QSettings settings;
     ui->portSpin->setValue(savedPort());
     ui->upnpCheck->setChecked(savedUpnp());
     ui->notifyCheck->setChecked(TkeNotifier::enabled());
+    ui->updateCheck->setChecked(TkeUpdateChecker::enabled());
     ui->versionLabel->setText(QStringLiteral("Talkie %1").arg(QLatin1String(TkeVersion::kString)));
 
     const int thr = settings.value(kThresholdKey, TkeVoiceEngine::kDefaultThresholdPercent).toInt();
@@ -71,6 +83,7 @@ TkeSettingsDialog::TkeSettingsDialog(TkeVoiceEngine *voice, QWidget *parent)
     connect(ui->upnpCheck, &QCheckBox::toggled, this,
             [](bool on) { QSettings().setValue(kUpnpKey, on); });
     connect(ui->notifyCheck, &QCheckBox::toggled, this, [](bool on) { TkeNotifier::setEnabled(on); });
+    connect(ui->updateCheck, &QCheckBox::toggled, this, [](bool on) { TkeUpdateChecker::setEnabled(on); });
     connect(ui->closeBtn, &QPushButton::clicked, this, &QDialog::accept);
 
     // Kulaklık takılıp çıkarılınca listeler güncellensin.

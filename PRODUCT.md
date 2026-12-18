@@ -31,8 +31,8 @@ The host's own machine is the server (listen-server): no cloud, no account, no s
 
 ## Capabilities and Constraints
 
-- Done: text chat, voice rooms, mute/deafen, UPnP, room password, device selection, settings window, glass-style theme.
-- Undecided / not done: message history (SQLite), notification sounds and tray icon, frameless custom title bar, real backdrop blur (Windows 11 Acrylic/Mica), file/image sharing, TLS, host migration, installer/distribution package.
+- Done: text chat, voice rooms, mute/deafen, UPnP, room password, device selection, settings window, glass theme with frameless rounded window, notification sounds, protocol version check, update notice (GitHub Releases), Windows ZIP distribution.
+- Undecided / not done: message history (SQLite), tray icon, real backdrop blur (Windows 11 Acrylic/Mica), file/image sharing, TLS, host migration, automatic (self-installing) updates, camera and screen sharing.
 - Language: Turkish only. The English `.ts` translation file exists but is intentionally unused for now.
 - Platform: Windows only. No mobile, macOS or Linux planned.
 - Host leaving ends the chat; host upload bandwidth limits voice participants.
@@ -40,7 +40,7 @@ The host's own machine is the server (listen-server): no cloud, no account, no s
 ## Brand Commitments
 
 - Name: **Talkie** (Turkish-friendly wordplay chosen by the user); class prefix `Tke`.
-- Visual direction the user has already made binding: a **liquid-glass** look with large radii (cards 2rem / 32px). The real color palette is still to be supplied by the user; current colors are placeholders.
+- Visual direction the user has made binding: **liquid-glass** look with large radii (cards 2rem / 32px), own frameless rounded window chrome, palette `#0b0b0c` / `#ffffff` / accent `#c6f432`, fonts **Manrope** (UI) and **Caveat** (logo only). Full values live in `DESIGN.md` and `src/ui/tketheme.cpp`.
 
 ## Evidence on Hand
 

@@ -11,6 +11,7 @@ class TkeHost;
 class TkeMessageModel;
 class TkeNotifier;
 class TkeSettingsDialog;
+class TkeUpdateChecker;
 class TkeUpnp;
 class QTimer;
 class TkeVoiceEngine;
@@ -31,6 +32,9 @@ public:
     explicit TkeMainWindow(QWidget *parent = nullptr);
     ~TkeMainWindow() override;
 
+protected:
+    void changeEvent(QEvent *event) override;
+
 private slots:
     void startHosting();
     void joinSession();
@@ -44,6 +48,7 @@ private:
     void endSession(const QString &status);
     void setVoiceUi(bool inVoice);
     void updateMicButton(bool muted);
+    void applyWindowChrome();
     void refreshUserList();
     void appendMessage(const QString &sender, const QString &text, qint64 ts, bool system);
     QString userName() const;
@@ -57,6 +62,7 @@ private:
     TkeUpnp *m_upnp = nullptr;
     TkeSettingsDialog *m_settings = nullptr;
     TkeNotifier *m_notifier = nullptr;
+    TkeUpdateChecker *m_updater = nullptr;
     QTimer *m_speakAnim = nullptr;
     QString m_selfName; // host'un bana verdiği ad; kendi katılma/mesaj bildirimlerimizi susturmak için
     QString m_hostStatus; // "Sohbet açık..." metni; UPnP sonucu bunun altına eklenir

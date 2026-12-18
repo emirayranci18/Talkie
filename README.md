@@ -47,7 +47,7 @@ Host'un router'ında **45454 portu hem TCP hem UDP** olarak host bilgisayarına 
 | Mikrofon yok / "açılamadı" | Yukarıdaki Windows mikrofon iznini kontrol et, **Ayarlar**'dan doğru mikrofonu seç. |
 | "Bağlantı hatası" | Adres/port doğru mu, host sohbeti başlatmış mı, host'un Güvenlik Duvarı izni var mı? |
 | "Şifre yanlış" | Host'un koyduğu şifrenin aynısını yaz. Art arda 5 yanlış denemeden sonra 1 dakika beklemen gerekir. |
-| Farklı sürümler | Herkesin aynı Talkie sürümünü kullanması gerekir (**Ayarlar**'ın altında sürüm yazar). |
+| "Sürümün uyumsuz" / "güncelleme gerekli" | Host ile aynı Talkie sürümünü kullanman gerekir. Güncel ZIP'i indir (sürüm **Ayarlar**'ın altında yazar). |
 
 ## Bilinen sınırlar
 
@@ -67,7 +67,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=C:/Qt/
 cmake --build build
 ```
 
-Testler (`-DTALKIE_BUILD_TESTS=ON`): `tst_voicerelay`, `tst_mixer`, `tst_opus`, `tst_aec`, `tst_upnp`, `tst_auth`, `tst_notifier`.
+Testler (`-DTALKIE_BUILD_TESTS=ON`): `tst_voicerelay`, `tst_mixer`, `tst_opus`, `tst_aec`, `tst_upnp`, `tst_auth`, `tst_notifier`, `tst_update`.
 
 **Dağıtım paketi** (Release derleme + Qt DLL'leri + ZIP, çıktı `dist\`):
 
@@ -79,4 +79,4 @@ Sürüm numarası `CMakeLists.txt` içindeki `project(Talkie VERSION x.y.z ...)`
 
 Klasör yapısı: `src/core` (protokol), `src/net` (host, istemci, UPnP), `src/audio` (ses motoru, Opus, yankı engelleme, bildirim sesleri), `src/model`, `src/ui` (pencereler, tema), `src/resources` (yazı tipleri), `tests`, `tools`.
 
-Üçüncü taraf bileşenler ve lisanslar: [THIRD_PARTY.md](THIRD_PARTY.md).
+Tasarım (renkler, yazı tipleri, boyutlar): [DESIGN.md](DESIGN.md). Üçüncü taraf bileşenler ve lisanslar: [THIRD_PARTY.md](THIRD_PARTY.md).

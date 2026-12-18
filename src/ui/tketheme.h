@@ -33,6 +33,8 @@ struct TkeTheme {
     QColor inputFill;
 
     int radiusCard = 32;     // 2rem: büyük cam kartlar
+    int radiusWindow = 40;   // pencerenin dış köşesi (kartlar 16px içeride: 32 + 16 ≈ iç içe uyumlu)
+    int windowShadow = 14;   // pencere gölgesi için şeffaf kenar payı (px); büyütülünce 0
     int radiusPopup = 24;    // açılır liste paneli
     // DİKKAT: Qt, border-radius kutu yüksekliğinin yarısından büyükse yuvarlamayı HİÇ çizmez.
     // Bu yüzden kontrol yüksekliği her zaman >= 2 * radiusControl olmalı (controlHeight).

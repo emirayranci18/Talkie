@@ -7,26 +7,47 @@
   </property>
   <property name="minimumSize">
    <size>
-    <width>380</width>
+    <width>460</width>
     <height>0</height>
    </size>
   </property>
+  <layout class="QVBoxLayout" name="outerLayout">
+   <property name="spacing">
+    <number>0</number>
+   </property>
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <widget class="TkeBackdrop" name="root" native="true">
   <layout class="QVBoxLayout" name="mainLayout">
    <property name="spacing">
     <number>6</number>
    </property>
    <property name="leftMargin">
-    <number>20</number>
+    <number>34</number>
    </property>
    <property name="topMargin">
-    <number>20</number>
+    <number>14</number>
    </property>
    <property name="rightMargin">
-    <number>20</number>
+    <number>34</number>
    </property>
    <property name="bottomMargin">
-    <number>20</number>
+    <number>34</number>
    </property>
+   <item>
+    <widget class="TkeTitleBar" name="titleBar" native="true"/>
+   </item>
    <item>
     <widget class="QLabel" name="audioTitle">
      <property name="text">
@@ -180,6 +201,19 @@
     </widget>
    </item>
    <item>
+    <widget class="QCheckBox" name="updateCheck">
+     <property name="toolTip">
+      <string>Açılışta GitHub'daki en son sürüme bakar (yalnızca uygulama adı ve sürümü gönderilir). Yeni sürüm varsa pencerenin üstünde "İndir" düğmesi çıkar. Kendi kendine bir şey indirmez.</string>
+     </property>
+     <property name="text">
+      <string>Açılışta yeni sürümü denetle (GitHub'a bağlanır)</string>
+     </property>
+     <property name="checked">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
     <spacer name="spacerNet">
      <property name="orientation">
       <enum>Qt::Vertical</enum>
@@ -230,7 +264,24 @@
     </layout>
    </item>
   </layout>
+    </widget>
+   </item>
+  </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>TkeBackdrop</class>
+   <extends>QWidget</extends>
+   <header>tkeglass.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>TkeTitleBar</class>
+   <extends>QWidget</extends>
+   <header>tketitlebar.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

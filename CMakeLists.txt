@@ -88,6 +88,8 @@ set(PROJECT_SOURCES
 
         src/audio/tkemixerdevice.cpp
         src/audio/tkemixerdevice.h
+        src/net/tkeupdatechecker.cpp
+        src/net/tkeupdatechecker.h
         src/audio/tkenotifier.cpp
         src/audio/tkenotifier.h
         src/audio/tkeopus.cpp
@@ -108,6 +110,8 @@ set(PROJECT_SOURCES
         src/ui/tkesettingsdialog.cpp
         src/ui/tkesettingsdialog.h
         src/ui/tkesettingsdialog.ui
+        src/ui/tketitlebar.cpp
+        src/ui/tketitlebar.h
         src/ui/tkeuserdelegate.cpp
         src/ui/tkeuserdelegate.h
         src/ui/tkeavatar.h
@@ -186,6 +190,11 @@ if(TALKIE_BUILD_TESTS)
     target_include_directories(tst_opus PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(tst_opus PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Test opus)
     add_test(NAME tst_opus COMMAND tst_opus)
+
+    add_executable(tst_update tests/tst_update.cpp src/net/tkeupdatechecker.cpp src/net/tkeupdatechecker.h)
+    target_include_directories(tst_update PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(tst_update PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test)
+    add_test(NAME tst_update COMMAND tst_update)
 
     add_executable(tst_notifier tests/tst_notifier.cpp src/audio/tkenotifier.cpp
                                 src/audio/tkenotifier.h)

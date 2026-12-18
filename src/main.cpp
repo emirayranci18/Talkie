@@ -1,4 +1,5 @@
 #include "ui/tkemainwindow.h"
+#include "ui/tkesettingsdialog.h"
 
 #include <QApplication>
 #include <QFont>
@@ -34,14 +35,24 @@ int main(int argc, char *argv[])
     TkeMainWindow w;
     w.show();
 
-    // Geliştirici aracı: `Talkie --screenshot dosya.png` pencereyi PNG'ye çizip çıkar
+    // Geliştirici aracı: `Talkie --screenshot dosya.png [--settings]` pencereyi PNG'ye çizip çıkar
     // (arayüz değişikliklerini ekrana bakmadan kontrol etmek için).
     const QStringList args = QApplication::arguments();
     const int shot = int(args.indexOf(QStringLiteral("--screenshot")));
     if (shot >= 0 && shot + 1 < args.size()) {
         const QString path = args.at(shot + 1);
-        QTimer::singleShot(1200, &a, [&w, &a, path] {
-            w.grab().save(path);
+        const bool settings = args.contains(QStringLiteral("--settings"));
+        if (settings) { // `--settings`: ana pencere yerine Ayarlar penceresini çiz
+            if (auto *d = w.findChild<TkeSettingsDialog *>())
+                QTimer::singleShot(100, d, &QWidget::show);
+        }
+        QTimer::singleShot(1200, &a, [&w, &a, path, settings] {
+            QWidget *target = &w;
+            if (settings) {
+                if (auto *d = w.findChild<TkeSettingsDialog *>())
+                    target = d;
+            }
+            target->grab().save(path);
             a.quit();
         });
     }

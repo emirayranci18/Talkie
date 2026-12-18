@@ -93,7 +93,7 @@ QString TkeTheme::styleSheet() const
 
     QString qss = QStringLiteral(R"(
 QWidget { background: transparent; color: @text@; font-family: "Manrope"; font-size: 10pt; }
-QMainWindow, QDialog { background: @bg0@; }
+QMainWindow, QDialog { background: transparent; }
 QLabel { background: transparent; }
 QToolTip {
     background: @bg1@; color: @text@; border: 1px solid @hairline@; padding: 6px 10px;
@@ -139,6 +139,19 @@ QPushButton#voiceBtn[inVoice="true"] { background: @control@; color: @text@; bor
 QPushButton#voiceBtn[inVoice="true"]:hover { background: @controlHover@; }
 
 QPushButton#muteBtn, QPushButton#deafenBtn { padding: 0 12px; }
+
+QLabel#titleText { color: @muted@; font-size: 9pt; font-weight: 600; }
+QToolButton#winBtn, QToolButton#winClose {
+    background: transparent; border: none; border-radius: 16px;
+    min-width: 32px; max-width: 32px; min-height: 32px; max-height: 32px;
+}
+QToolButton#winBtn:hover { background: @controlHover@; }
+QToolButton#winClose:hover { background: @danger@; }
+QPushButton#updateBtn {
+    background: @accent@; color: @onAccent@; border: 1px solid transparent; font-weight: 600;
+    font-size: 9pt; min-height: 30px; border-radius: 16px; padding: 0 16px;
+}
+QPushButton#updateBtn:hover { background: @accentHover@; }
 
 QCheckBox { background: transparent; spacing: 8px; }
 QCheckBox::indicator {
