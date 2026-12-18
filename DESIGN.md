@@ -11,9 +11,9 @@ Talkie'nin görünümünün tek kaynağı. Değerler `src/ui/tketheme.cpp` (renk
 | Kullanım | Yazı tipi | Ağırlık | Dosya |
 |---|---|---|---|
 | Tüm arayüz | **Manrope** | 400 (normal), 600 (yarı kalın), 700 (kalın) | `src/resources/fonts/Manrope-Variable.ttf` (tek değişken font, 165 KB) |
-| Yalnızca **"Talkie" logosu** | **Caveat** (el yazısı) | 700 | `src/resources/fonts/Caveat-Bold.ttf` |
+| Yalnızca **"Talkie" logosu** | **Yellowtail** (eğik, retro fırça yazısı) | 400 (tek ağırlık) | `src/resources/fonts/Yellowtail-Regular.ttf` |
 
-İkisi de **SIL Open Font License 1.1** (`Manrope-OFL.txt`, `Caveat-OFL.txt`). Uygulamaya Qt kaynağı olarak gömülüdür, kurulum gerekmez.
+**Manrope** SIL Open Font License 1.1 (`Manrope-OFL.txt`), **Yellowtail** Apache License 2.0 (`Yellowtail-LICENSE.txt`) ile gelir; ikisi de ücretsiz ve dağıtıma açıktır. Uygulamaya Qt kaynağı olarak gömülüdür, kurulum gerekmez. Yellowtail tek ağırlıklıdır: kalın istenmez (sahte kalın çıkar).
 
 ### Boyutlar (Qt `pt`)
 
@@ -25,7 +25,7 @@ Talkie'nin görünümünün tek kaynağı. Değerler `src/ui/tketheme.cpp` (renk
 | Durum metni (sol alt) | 10 pt | 400 | `muted` |
 | Başlık çubuğu yazısı, güncelleme düğmesi | 9 pt | 600 | `muted` / `onAccent` |
 | Ayarlar açıklamaları, sürüm | 8.5–9 pt | 400 | `muted` |
-| Logo ("Talkie") | **40 pt**, Caveat | 700 | `accent` |
+| Logo ("Talkie") | **38 pt**, Yellowtail | 400 | `accent` |
 
 **Yazı ayarları:** Harf konumları tam piksele yuvarlanmaz (`QFont::PreferNoHinting`), yoksa küçük yazılarda harf aralıkları 1 px oynar. Simge için yazı tipi sembolü (emoji, ⚙, ♪) kullanılmaz; Manrope'da yoktur. Simgeler kodla çizilir (`tkeicons.cpp`).
 

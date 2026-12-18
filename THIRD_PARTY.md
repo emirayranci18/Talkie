@@ -9,7 +9,7 @@ Talkie aşağıdaki açık kaynak bileşenleri kullanır. Hepsi, ücretsiz dağ�
 | **Opus** | 1.5.2 | BSD-3-Clause | Ses sıkıştırma. Derleme sırasında https://github.com/xiph/opus adresinden alınır, uygulamaya statik gömülür |
 | **SpeexDSP** | 1.2.1 | BSD-3-Clause | Yankı engelleme ve gürültü bastırma. https://github.com/xiph/speexdsp adresinden alınır, statik gömülür |
 | **Manrope** (yazı tipi) | Google Fonts sürümü | SIL Open Font License 1.1 | Arayüz yazı tipi (`licenses\Manrope-OFL.txt`) |
-| **Caveat** (yazı tipi) | Google Fonts sürümü | SIL Open Font License 1.1 | Yalnızca "Talkie" logosu (`licenses\Caveat-OFL.txt`) |
+| **Yellowtail** (yazı tipi) | Google Fonts sürümü | Apache License 2.0 | Yalnızca "Talkie" logosu (`licenses\Yellowtail-LICENSE.txt`) |
 | Microsoft Visual C++ çalışma zamanı | MSVC 2022 | Microsoft yeniden dağıtılabilir | `vcruntime140*.dll`, `msvcp140*.dll` |
 
 ## Notlar

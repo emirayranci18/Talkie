@@ -15,7 +15,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("Talkie"));
     // Manrope (değişken font: tüm ağırlıklar tek dosyada) uygulamaya gömülü, kurulum gerekmez.
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/fonts/Manrope-Variable.ttf"));
-    QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/fonts/Caveat-Bold.ttf")); // yalnızca "Talkie" logosu
+    QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/fonts/Yellowtail-Regular.ttf")); // yalnızca "Talkie" logosu
     QFont appFont(QStringLiteral("Manrope"), 10);
     appFont.setStyleStrategy(QFont::PreferAntialias);
     // Harf konumları tam piksele yuvarlanmasın (yoksa harf aralıkları 1px oynar, yazı "pikselli" durur).

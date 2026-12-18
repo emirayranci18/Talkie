@@ -101,7 +101,7 @@ QToolTip {
 
 QFrame#sidebar QLabel { color: @muted@; font-size: 8pt; font-weight: 700; }
 QFrame#sidebar QLabel#brand {
-    font-family: "Caveat"; font-size: 40pt; font-weight: 700; color: @accent@;
+    font-family: "Yellowtail"; font-size: 38pt; font-weight: 400; color: @accent@;
 }
 QFrame#sidebar QLabel#status { color: @muted@; font-size: 10pt; font-weight: 400; }
 QLabel#header { font-size: 12pt; font-weight: 600; color: @text@; padding: 16px 26px; }

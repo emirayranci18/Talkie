@@ -40,7 +40,7 @@ The host's own machine is the server (listen-server): no cloud, no account, no s
 ## Brand Commitments
 
 - Name: **Talkie** (Turkish-friendly wordplay chosen by the user); class prefix `Tke`.
-- Visual direction the user has made binding: **liquid-glass** look with large radii (cards 2rem / 32px), own frameless rounded window chrome, palette `#0b0b0c` / `#ffffff` / accent `#c6f432`, fonts **Manrope** (UI) and **Caveat** (logo only). Full values live in `DESIGN.md` and `src/ui/tketheme.cpp`.
+- Visual direction the user has made binding: **liquid-glass** look with large radii (cards 2rem / 32px), own frameless rounded window chrome, palette `#0b0b0c` / `#ffffff` / accent `#c6f432`, fonts **Manrope** (UI) and **Yellowtail** (logo only). Full values live in `DESIGN.md` and `src/ui/tketheme.cpp`.
 
 ## Evidence on Hand
 

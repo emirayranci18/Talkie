@@ -1,6 +1,6 @@
 <RCC>
     <qresource prefix="/fonts">
         <file>fonts/Manrope-Variable.ttf</file>
-        <file>fonts/Caveat-Bold.ttf</file>
+        <file>fonts/Yellowtail-Regular.ttf</file>
     </qresource>
 </RCC>

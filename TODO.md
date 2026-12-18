@@ -14,7 +14,7 @@
 - [x] Ayarlar penceresi (ses cihazları, eşik, port, UPnP); sol panel bağlanmadan önce/sonra olarak sadeleşti; ad/adres/pencere boyutu hatırlanıyor
 - [x] Kullanıcı listesi: avatar + konuşan kişide yeşil halka; mesajlarda gruplama, tıklanabilir linkler
 - [x] Cam (liquid glass) tema: 32px kartlar, hap düğmeler, tüm renkler tketheme.cpp'de tek yerde (yer tutucu palet, gerçek renkler bekleniyor)
-- [x] Yazı tipleri: Manrope (arayüz) ve Caveat ("Talkie" logosu) uygulamaya gömülü; kontroller 64px yüksek (Qt, yarıçap yüksekliğin yarısından büyükse köşeyi hiç yuvarlamaz)
+- [x] Yazı tipleri: Manrope (arayüz) ve Yellowtail ("Talkie" logosu) uygulamaya gömülü; kontroller 64px yüksek (Qt, yarıçap yüksekliğin yarısından büyükse köşeyi hiç yuvarlamaz)
 - [x] Bildirim sesleri: katılma, ayrılma, arka planda yeni mesaj (kodla üretilen kısa sesler, Ayarlar'dan kapatılır; kulakla denenmedi)
 - [x] Mikrofon düğmesi bağlanınca aktif (ikonlu, Ctrl+M, durum sese girip çıkınca korunur), açma/kapama sesleri; sese katılma/ayrılma için ayrı sesler; konuşan kişi limon hap + nabız halkası + hareketli çubuklarla belirgin (kulakla/ekranda gerçek denenmedi)
 - [x] Dağıtım paketi: `tools\package.ps1` Release derler, Qt DLL'leri + VC++ çalışma zamanını toplar, `dist\Talkie-<sürüm>-win64.zip` (22 MB) ve .sha256 üretir; sürüm numarası CMake'ten, Ayarlar'da görünür; README ve THIRD_PARTY.md yazıldı

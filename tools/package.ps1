@@ -107,6 +107,7 @@ Copy-Item "$root\README.md" "$stage\README.md"
 Copy-Item "$root\THIRD_PARTY.md" "$stage\THIRD_PARTY.md"
 New-Item -ItemType Directory -Force "$stage\licenses" | Out-Null
 Copy-Item "$root\src\resources\fonts\*-OFL.txt" "$stage\licenses\"
+Copy-Item "$root\src\resources\fonts\*-LICENSE.txt" "$stage\licenses\"
 
 # --- ZIP ---------------------------------------------------------------------------------
 $zip = "$dist\$name.zip"
