@@ -157,6 +157,42 @@
         </widget>
        </item>
        <item>
+        <widget class="QLabel" name="passLabel">
+         <property name="text">
+          <string>ŞİFRE (İSTEĞE BAĞLI)</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLineEdit" name="passEdit">
+         <property name="toolTip">
+          <string>Sohbeti başlatırken koyarsan katılanlar da aynı şifreyi yazmak zorunda. Boş bırakırsan adresi bilen herkes katılabilir.</string>
+         </property>
+         <property name="maxLength">
+          <number>64</number>
+         </property>
+         <property name="echoMode">
+          <enum>QLineEdit::Password</enum>
+         </property>
+         <property name="placeholderText">
+          <string>boş = şifresiz</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="upnpCheck">
+         <property name="toolTip">
+          <string>Sohbet başlatınca router'a portu (TCP ve UDP) bu bilgisayara yönlendirmesini söyler. Router'da UPnP açık olmalı. Sohbet bitince yönlendirme kaldırılır.</string>
+         </property>
+         <property name="text">
+          <string>Portu otomatik aç (UPnP)</string>
+         </property>
+         <property name="checked">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
         <spacer name="spacerPort">
          <property name="orientation">
           <enum>Qt::Vertical</enum>
@@ -208,6 +244,63 @@
        </item>
        <item>
         <spacer name="spacerStatus">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeType">
+          <enum>QSizePolicy::Fixed</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>0</width>
+           <height>10</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="QLabel" name="voiceLabel">
+         <property name="text">
+          <string>SES</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="voiceBtn">
+         <property name="text">
+          <string>Sese katıl</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="voiceRow">
+         <property name="spacing">
+          <number>6</number>
+         </property>
+         <item>
+          <widget class="QPushButton" name="muteBtn">
+           <property name="text">
+            <string>Sustur</string>
+           </property>
+           <property name="checkable">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="deafenBtn">
+           <property name="text">
+            <string>Sağır et</string>
+           </property>
+           <property name="checkable">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="spacerVoice">
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>

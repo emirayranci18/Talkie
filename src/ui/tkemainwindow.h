@@ -1,11 +1,16 @@
 #ifndef TKEMAINWINDOW_H
 #define TKEMAINWINDOW_H
 
+#include <QList>
 #include <QMainWindow>
+#include <QSet>
 
-class TkeClient;
+#include "net/tkeclient.h" // TkeUserInfo
+
 class TkeHost;
 class TkeMessageModel;
+class TkeUpnp;
+class TkeVoiceEngine;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -14,7 +19,7 @@ class TkeMainWindow;
 QT_END_NAMESPACE
 
 // Arayüz düzeni tkemainwindow.ui içinde (Qt Designer'da düzenlenir).
-// Mesaj listesi, tema (QSS) ve ağ bağlantıları burada kodla bağlanır.
+// Mesaj listesi, tema (QSS), ses motoru ve ağ bağlantıları burada kodla bağlanır.
 class TkeMainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -28,11 +33,14 @@ private slots:
     void joinSession();
     void leaveSession();
     void sendMessage();
+    void toggleVoice();
 
 private:
     void connectClientSignals();
     void beginSession(const QString &status);
     void endSession(const QString &status);
+    void setVoiceUi(bool inVoice);
+    void refreshUserList();
     void appendMessage(const QString &sender, const QString &text, qint64 ts, bool system);
     QString userName() const;
     QString localAddresses(quint16 port) const;
@@ -41,7 +49,14 @@ private:
     TkeHost *m_host = nullptr;
     TkeClient *m_client = nullptr;
     TkeMessageModel *m_model = nullptr;
+    TkeVoiceEngine *m_voice = nullptr;
+    TkeUpnp *m_upnp = nullptr;
+    QString m_hostStatus; // "Sohbet açık..." metni; UPnP sonucu bunun altına eklenir
     bool m_active = false;
+    bool m_inVoice = false;
+
+    QList<TkeUserInfo> m_users;
+    QSet<quint16> m_speaking;
 };
 
 #endif // TKEMAINWINDOW_H

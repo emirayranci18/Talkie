@@ -1,5 +1,5 @@
 #include "tkemessagedelegate.h"
-#include "tkemessagemodel.h"
+#include "model/tkemessagemodel.h"
 
 #include <QDateTime>
 #include <QFontMetrics>

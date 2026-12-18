@@ -1,5 +1,5 @@
 #include "tkeclient.h"
-#include "tkeprotocol.h"
+#include "core/tkeprotocol.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -13,11 +13,17 @@ TkeClient::TkeClient(QObject *parent)
     connect(&m_socket, &QTcpSocket::errorOccurred, this, &TkeClient::onError);
 }
 
-void TkeClient::connectToHost(const QString &host, quint16 port, const QString &name)
+void TkeClient::connectToHost(const QString &host, quint16 port, const QString &name,
+                              const QString &password)
 {
     m_socket.abort();
     m_buffer.clear();
     m_name = name;
+    m_password = password;
+    m_host = host;
+    m_port = port;
+    m_selfId = 0;
+    m_token = 0;
     m_socket.connectToHost(host, port);
 }
 
@@ -35,10 +41,17 @@ void TkeClient::sendChat(const QString &text)
                                         {QStringLiteral("text"), text}}));
 }
 
+void TkeClient::setVoiceActive(bool on)
+{
+    if (!isConnected())
+        return;
+    m_socket.write(TkeProtocol::encode({{QStringLiteral("t"), QStringLiteral("voice")},
+                                        {QStringLiteral("on"), on}}));
+}
+
 void TkeClient::onConnected()
 {
-    m_socket.write(TkeProtocol::encode({{QStringLiteral("t"), QStringLiteral("hello")},
-                                        {QStringLiteral("name"), m_name}}));
+    // hello, host'un "challenge" mesajı gelince gönderilir (şifre kanıtı için nonce gerekir).
     emit connected();
 }
 
@@ -72,18 +85,35 @@ void TkeClient::handleLine(const QByteArray &line)
     const qint64 ts = qint64(obj.value(QStringLiteral("ts")).toDouble(
         double(QDateTime::currentMSecsSinceEpoch())));
 
-    if (type == QLatin1String("welcome")) {
-        emit welcomed(obj.value(QStringLiteral("name")).toString());
+    if (type == QLatin1String("challenge")) {
+        QJsonObject hello{{QStringLiteral("t"), QStringLiteral("hello")},
+                          {QStringLiteral("name"), m_name}};
+        if (obj.value(QStringLiteral("auth")).toBool()) {
+            const QByteArray nonce = obj.value(QStringLiteral("nonce")).toString().toLatin1();
+            hello.insert(QStringLiteral("proof"),
+                         QString::fromLatin1(TkeProtocol::authProof(m_password, nonce)));
+        }
+        m_socket.write(TkeProtocol::encode(hello));
+    } else if (type == QLatin1String("denied")) {
+        emit denied(obj.value(QStringLiteral("reason")).toString());
+    } else if (type == QLatin1String("welcome")) {
+        m_selfId = quint16(obj.value(QStringLiteral("id")).toInt());
+        m_token = quint32(obj.value(QStringLiteral("token")).toDouble());
+        emit welcomed(obj.value(QStringLiteral("name")).toString(), m_selfId, m_token);
     } else if (type == QLatin1String("chat")) {
         emit chatReceived(obj.value(QStringLiteral("from")).toString(),
                           obj.value(QStringLiteral("text")).toString(), ts);
     } else if (type == QLatin1String("sys")) {
         emit systemMessage(obj.value(QStringLiteral("text")).toString(), ts);
     } else if (type == QLatin1String("users")) {
-        QStringList users;
+        QList<TkeUserInfo> users;
         const QJsonArray arr = obj.value(QStringLiteral("users")).toArray();
-        for (const QJsonValue &v : arr)
-            users << v.toString();
+        for (const QJsonValue &v : arr) {
+            const QJsonObject u = v.toObject();
+            users.append({quint16(u.value(QStringLiteral("id")).toInt()),
+                          u.value(QStringLiteral("name")).toString(),
+                          u.value(QStringLiteral("voice")).toBool()});
+        }
         emit usersChanged(users);
     }
 }

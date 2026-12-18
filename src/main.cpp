@@ -1,4 +1,4 @@
-#include "tkemainwindow.h"
+#include "ui/tkemainwindow.h"
 
 #include <QApplication>
 #include <QLocale>
