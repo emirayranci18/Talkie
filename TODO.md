@@ -61,7 +61,6 @@
 
 ## Proje düzeni
 
-- [ ] **P1** Yapılan değişiklikleri commit et (ses, UPnP, testler, klasör düzeni henüz commit edilmedi)
 - [ ] **P2** README: kurulum, nasıl bağlanılır, port yönlendirme, kulaklık uyarısı
 - [ ] **P2** Dağıtım: `windeployqt` ile tek klasör/ZIP, arkadaşlara verilebilir paket
 - [ ] **P3** Temel kod gözden geçirme (özellikle ağ tarafı: kötü niyetli paket/satır dayanıklılığı)
